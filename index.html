@@ -305,6 +305,7 @@ main input[inputmode="decimal"]::placeholder,main input[data-tg]::placeholder{co
 </head>
 <body>
 <main>
+<dialog id="receiptDialog" aria-labelledby="receiptTitle" style="width:min(90vw,26rem);max-height:80vh;overflow:auto;border:0;border-radius:16px;background:var(--surface);color:var(--ink)"><form method="dialog"><button style="float:right" aria-label="Kapat">Kapat</button></form><h3 id="receiptTitle">Fiş / Fatura</h3><div id="receiptBody"></div></dialog>
 <div id="sheetRoot" class="hidden"><div class="sheet-bg" data-close></div><div class="sheet" role="dialog" aria-label="Tüm kategoriler"><div class="grab"></div><h3>Tüm kategoriler<button data-close aria-label="Kapat">✕</button></h3><div id="sheetBody"></div></div></div>
   <!-- ENTRY -->
   <section id="v-add">
@@ -563,7 +564,7 @@ function chip(c){return `<button class="chip" data-cat="${esc(c)}" aria-pressed=
 function parseAmt(){const v=$("#amt").value.replace(/\./g,"").replace(",",".").replace(/[^\d.]/g,"");const n=parseFloat(v);return isFinite(n)?n:0}
 function validate(){$("#saveBtn").disabled=!(parseAmt()>0&&cat&&$("#date").value)}
 document.querySelectorAll(".kind button").forEach(b=>b.addEventListener("click",()=>{
-  kind=b.dataset.kind; cat=null;
+  pendingReceipt=null; kind=b.dataset.kind; cat=null;
   document.querySelectorAll(".kind button").forEach(x=>x.setAttribute("aria-pressed",x===b));
   $("#entry").className=kind==="Gelir"?"mode-in":"mode-out";
   renderCats(); renderSegs(); validate();
@@ -573,8 +574,9 @@ $("#cats").addEventListener("click",e=>{if(e.target.closest("[data-open]")){open
 $("#saveBtn").addEventListener("click",async()=>{
   const t={id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:$("#date").value,kind,cat,
     amount:parseAmt(),pay:kind==='Gelir'?'':pay,who,note:$("#note").value.trim(),ts:Date.now()};
+  if(pendingReceipt && kind==="Gider") t.receipt=pendingReceipt;
   $("#saveBtn").disabled=true;
-  try{await store.add(t);toast("Kaydedildi");$("#amt").value="";$("#note").value="";cat=null;renderCats();}
+  try{await store.add(t);pendingReceipt=null;toast("Kaydedildi");$("#amt").value="";$("#note").value="";cat=null;renderCats();}
   catch(e){toast("Kaydedilemedi, tekrar dene");}
   validate();
 });
@@ -613,6 +615,44 @@ const RULES=[
  ["Çocuk Harcamaları / Harçlık",/TOYZZ|OYUNCAK|BEBEK|EBEBEK|JOKER/],
  ["Elektrik",/ELEKTRIK|ENERJISA|UEDAS|EDAS/],["Doğalgaz",/DOGALGAZ|DOGAL GAZ|BALGAZ|GAZDAS/],["Su",/\bBASKI\b|SU VE KANALIZASYON|\bSU IDARESI/],
  ["İnternet / Telefon",/TURKCELL|VODAFONE|TURK TELEKOM|TTNET|SUPERONLINE|INTERNET/]];
+function receiptMerchant(lines){
+  const header=[];
+  for(const line of lines.slice(0,14)){
+    const label=ascii(line);
+    if(/\b(TARIH|SAAT|TOPLAM|TOPKDV|KDV|FATURA|FIS|TEL|VKN|MERSIS|MAH|CAD|SOK|BULVARI)\b/.test(label) && !/^SOK(?: MARKETLER|\s*$)/.test(label)) break;
+    if(/\d+[.,]\d{2}\b/.test(label)) break;
+    header.push(line);
+  }
+  const brands=[
+    [/\bM[I1L]GR[O0]S\b/,"Migros"], [/\bBIM\b/,"BİM"],
+    [/\bA[\s-]?101\b/,"A101"], [/\bSOK(?: MARKETLER[I]?)?\b/,"ŞOK"],
+    [/\bCARREFOUR(?:SA)?\b/,"CarrefourSA"]
+  ];
+  for(const line of header){
+    for(const [pattern,name] of brands){
+      if(pattern.test(ascii(line))) return name;
+    }
+  }
+  for(const line of header){
+    const words=line.trim().split(/\s+/);
+    if(!/^[\p{L}\d &.'’-]+$/u.test(line) || !/\p{L}{3}/u.test(line)) continue;
+    if(words.some(word=>/^[a-zçğıöşü]/.test(word))) continue;
+    return line.slice(0,40);
+  }
+  return null;
+}
+function receiptItems(lines){
+  const items=[];
+  for(const line of lines){
+    const label=ascii(line);
+    if(/^\W*(?:TOP\s*KDV|ARA\s*TOPLAM|TOPLAM|ODENECEK)\b/.test(label)) break;
+    const match=line.match(/^(.+?)\s+(?:%\s*\d{1,2}\s*)?[*₺]?\s*(-?\d[\d.]*[,.]\d{2})\s*(?:TL|₺)?$/i);
+    if(!match || !/\p{L}{2}/u.test(match[1]) || /\b(?:TARIH|SAAT|FATURA|TEL|KDV|TUTAR|POS|NAKIT)\b/.test(label)) continue;
+    const value=match[2].replace(/\.(?=\d{3}[,.])/g,"").replace(",",".");
+    if(Number.isFinite(Number(value))) items.push({name:match[1].trim(),amount:Number(value)});
+  }
+  return items;
+}
 function parseReceipt(raw){
   const lines=raw.split(/\n/).map(l=>l.trim()).filter(Boolean), A=lines.map(ascii);
   let amount=null;
@@ -628,7 +668,7 @@ function parseReceipt(raw){
   if(amount===null){let best=0;lines.forEach(l=>[...l.matchAll(AMT)].forEach(m=>{const n=toNum(m[1],m[2]);if(n>best&&n<1e6)best=n}));if(best)amount=best;}
   let date=null; const dm=raw.match(/(\d{2})[.\/-](\d{2})[.\/-](\d{4})/);
   if(dm&&+dm[2]>=1&&+dm[2]<=12&&+dm[1]>=1&&+dm[1]<=31) date=`${dm[3]}-${dm[2]}-${dm[1]}`;
-  const merchant=(lines.find(l=>/[A-Za-zÇĞİÖŞÜçğıöşü]{3,}/.test(l)&&!/FİŞ|FIS|TARİH|SAAT|TEŞEKKÜR/i.test(l))||"").replace(/[^\wÇĞİÖŞÜçğıöşü&.\- ]/g,"").trim().slice(0,40)||null;
+  const merchant=receiptMerchant(lines);
   const all=A.join(" ");
   let payment=null;
   if(/KREDI KARTI|K\.KARTI|KREDI|\bKART\b|\bPOS\b|VISA|MASTER|TEMASSIZ|BANKA/.test(all)) payment="Kredi Kartı";
@@ -636,7 +676,7 @@ function parseReceipt(raw){
   let category=null; const head=ascii(lines.slice(0,6).join(" "));
   for(const [c,re] of RULES){if(re.test(head)){category=c;break}}
   if(!category) for(const [c,re] of RULES){if(re.test(all)){category=c;break}}
-  return {amount,date,merchant,payment,category};
+  return {amount,date,merchant,payment,category,items:receiptItems(lines)};
 }
 $("#scanBtn").addEventListener("click",()=>{if(!busy)$("#scanFile").click()});
 // ---------- Claude ile okuma (yedek yol) ----------
@@ -657,21 +697,26 @@ async function claudeCall(content,max){
 async function claudeRead(file){
   const cats=EXPENSE.map(x=>x[0]).join(", ");
   const prompt=`Görseldeki Türkiye'den bir alışveriş fişi, fatura veya makbuz. Yalnızca JSON döndür, başka hiçbir şey yazma:
-{"amount": genel toplam (sayı, ondalık ayırıcı nokta), "date": "YYYY-MM-DD" ya da null, "merchant": işyeri adı (kısa) ya da null, "category": şu listeden en uygun biri: ${cats}, "payment": "Kredi Kartı" ya da "Nakit" ya da null}
+{"amount": genel toplam (sayı, ondalık ayırıcı nokta), "date": "YYYY-MM-DD" ya da null, "merchant": işyeri adı (kısa) ya da null, "items": okunabilen ürünler için [{"name":"ürün adı","amount":satır toplamı (sayı)}], okunamıyorsa [], "category": şu listeden en uygun biri: ${cats}, "payment": "Kredi Kartı" ya da "Nakit" ya da null}
 Okunabilir bir fiş yoksa {"error":"kısa Türkçe neden"} döndür.`;
   const data=await toJpegB64(file);
   const txt=await claudeCall([{type:"image",source:{type:"base64",media_type:"image/jpeg",data}},{type:"text",text:prompt}],400);
   const r=JSON.parse(txt.replace(/```json|```/g,"").trim());
   if(r.error) throw new Error(r.error);
   return {amount:typeof r.amount==="number"&&r.amount>0?r.amount:null,date:/^\d{4}-\d{2}-\d{2}$/.test(r.date||"")?r.date:null,
+    items:Array.isArray(r.items)?r.items.filter(i=>i && typeof i.name==="string" && Number.isFinite(i.amount)).map(i=>({name:i.name,amount:i.amount})):[],
     merchant:r.merchant?String(r.merchant).slice(0,40):null,category:GROUP[r.category]?r.category:null,payment:PAY.includes(r.payment)?r.payment:null};
 }
+let pendingReceipt=null;
 function applyReceipt(r,src){
   if(kind!=="Gider") document.querySelector('.kind button[data-kind="Gider"]').click();
+  pendingReceipt={merchant:r.merchant,items:r.items||[]};
   const parts=[];
   if(r.amount){$("#amt").value=String(r.amount).replace(".",",");parts.push(fmt(r.amount))}
   if(r.date) $("#date").value=r.date;
-  if(r.merchant){$("#note").value=r.merchant;parts.push(r.merchant)}
+  $("#note").value=r.merchant||"";
+  if(r.merchant) parts.push(r.merchant);
+  else parts.push("Mağaza adı okunamadı")
   if(r.category){cat=r.category;parts.push(sh(cat))}
   if(r.payment) pay=r.payment;
   renderCats();renderSegs();validate();renderFixQuick();
@@ -686,7 +731,7 @@ async function readWithClaude(f,why){
 }
 $("#scanFile").addEventListener("change",async e=>{
   const f=e.target.files&&e.target.files[0]; e.target.value=""; if(!f)return;
-  lastFile=f; busy=true; $("#scanBtn").disabled=true; $("#reClaude").classList.add("hidden"); scanMsg("Fotoğraf hazırlanıyor…");
+  pendingReceipt=null; lastFile=f; busy=true; $("#scanBtn").disabled=true; $("#reClaude").classList.add("hidden"); scanMsg("Fotoğraf hazırlanıyor…");
   let r=null, tErr=null;
   try{ const img=await prepImage(f); const w=await getWorker(); const {data}=await w.recognize(img); r=parseReceipt(data.text||""); }
   catch(err){ tErr=err; }
@@ -818,11 +863,23 @@ function renderList(){
     if(t.date!==day){day=t.date;const d=new Date(t.date+"T12:00");html+=`<div class="day">${d.toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long"})}</div>`}
     const io=t.kind==="Gelir"?"in":"out";
     const color=io==="in"?"var(--in)":(GROUPS.find(g=>g[0]===GROUP[t.cat])||GROUPS[0])[1];
-    html+=`<div class="row"><span class="rico" data-renk="${catRenk(t.cat)}">${ic(t.cat,19)}</span><div class="t"><b>${esc(t.cat)}</b><small>${esc([t.note,t.pay,t.who].filter(Boolean).join(" • "))}</small></div><span class="a ${io}">${io==="in"?"+":"−"}${fmt(t.amount)}</span><button class="del" data-del="${esc(t.id)}" aria-label="Sil">✕</button></div>`;
+    html+=`<div class="row"><span class="rico" data-renk="${catRenk(t.cat)}">${ic(t.cat,19)}</span><div class="t"><b>${esc(t.cat)}</b>${t.receipt || t.cat==="Market / Mutfak" ? `<button type="button" data-receipt="${esc(t.id)}">Fiş / Fatura</button>` : ""}<small>${esc([t.note,t.pay,t.who].filter(Boolean).join(" • "))}</small></div><span class="a ${io}">${io==="in"?"+":"−"}${fmt(t.amount)}</span><button class="del" data-del="${esc(t.id)}" aria-label="Sil">✕</button></div>`;
   });
   $("#list").innerHTML=html;
 }
 $("#list").addEventListener("click",async e=>{
+  const detail=e.target.closest("[data-receipt]");
+  if(detail){
+    const t=txs.find(t=>t.id===detail.dataset.receipt);
+    if(!t)return;
+    const items=Array.isArray(t.receipt?.items)?t.receipt.items.filter(i=>i && typeof i.name==="string" && Number.isFinite(i.amount)):[];
+    const rows=items.map(i=>`<tr><td>${esc(i.name)}</td><td style="text-align:right">${fmt(i.amount)}</td></tr>`).join("");
+    $("#receiptBody").innerHTML=`<p><strong>${esc(t.receipt?.merchant||t.note||"Mağaza belirtilmemiş")}</strong><br>${esc(t.date)} · ${esc(t.pay||"")}</p>`+
+      (rows?`<table style="width:100%"><thead><tr><th>Ürün</th><th>Tutar</th></tr></thead><tbody>${rows}</tbody></table>`:
+      `<p>${t.receipt?"Ürün satırları okunamadı.":"Bu kayıtta fiş ayrıntısı saklanmamış."}</p>`)+
+      `<p><b>Kayıt toplamı · ${fmt(t.amount)}</b></p>`;
+    $("#receiptDialog").showModal();return;
+  }
   const b=e.target.closest("[data-del]"); if(!b)return;
   if(!confirm("Bu kayıt silinsin mi?"))return;
   try{await store.remove(b.dataset.del);toast("Silindi")}catch(err){toast("Silinemedi")}
@@ -961,3 +1018,4 @@ if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.se
 </script>
 </body>
 </html>
+
