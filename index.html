@@ -373,6 +373,10 @@ main input[inputmode="decimal"]::placeholder,main input[data-tg]::placeholder{co
 :is([data-tasarim=metabolizm],[data-tasarim=stijl],[data-tasarim=gece]) nav.tabs .wrap{gap:9px;padding:10px 10px 13px}:is([data-tasarim=metabolizm],[data-tasarim=stijl],[data-tasarim=gece]) nav.tabs button{background-color:var(--p);color:var(--pi);min-width:0;min-height:58px;padding:7px 2px;font-size:.76rem;--d:4px}
 :is([data-tasarim=metabolizm],[data-tasarim=stijl],[data-tasarim=gece]) nav.tabs button[aria-selected=true]{background-color:var(--v);color:var(--vy);--yz:var(--v)}:is([data-tasarim=metabolizm],[data-tasarim=stijl],[data-tasarim=gece]) nav.tabs button[aria-selected=true] .ab-ic{--ic-1:currentColor;--ic-2:currentColor;color:inherit}
 :is([data-tasarim=metabolizm],[data-tasarim=stijl],[data-tasarim=gece]) .toast{bottom:calc(112px + env(safe-area-inset-bottom,0px));background:var(--v);color:var(--vy)}
+/* kişi ekleme */
+#who button{overflow-wrap:anywhere}.seg .kisi-ekle{color:var(--ink);border:2px dashed var(--muted)}
+#kisiDialog{width:min(90vw,22rem);border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:18px}#kisiDialog::backdrop{background:#000a}#kisiDialog h2{margin:0 0 12px}#kisiDialog label.f{color:var(--ink)}#kisiDialog .primary{background-color:var(--ink);color:var(--bg)}
+.kisi-dug{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center;margin-top:16px}.kisi-dug button{margin:0!important;min-height:50px;padding:10px}
 /* tasarım seçimi (Ayarlar) */
 .tliste{display:grid;gap:12px;margin-top:10px}.tsec{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-weight:700;text-align:left}.tsec[aria-pressed=true]{border-color:var(--ink)}
 :is([data-tasarim=metabolizm],[data-tasarim=stijl],[data-tasarim=gece]) .tsec[aria-pressed=true]{background-color:var(--v);color:var(--vy);--yz:var(--v)}.tsec span{display:flex;border:1px solid #0006}.tsec i{width:13px;height:26px}
@@ -385,6 +389,7 @@ main input[inputmode="decimal"]::placeholder,main input[data-tg]::placeholder{co
 <body>
 <main>
 <dialog id="receiptDialog" aria-labelledby="receiptTitle" style="width:min(90vw,26rem);max-height:80vh;overflow:auto;border:0;border-radius:16px;background:var(--surface);color:var(--ink)"><form method="dialog"><button style="float:right" aria-label="Kapat">Kapat</button></form><h3 id="receiptTitle">Fiş / Fatura</h3><div id="receiptBody"></div></dialog>
+<dialog id="kisiDialog" aria-labelledby="kisiBaslik"><form id="kisiForm" method="dialog"><h2 id="kisiBaslik">Kişi ekle</h2><label class="f">Ad<input id="kisiAd" maxlength="24" autocomplete="off" placeholder="Ör. Anne"></label><div class="kisi-dug"><button class="ghost" id="kisiVazgec" type="button">Vazgeç</button><button class="primary" type="submit">Ekle</button></div></form></dialog>
 <div id="sheetRoot" class="hidden"><div class="sheet-bg" data-close></div><div class="sheet" role="dialog" aria-label="Tüm kategoriler"><div class="grab"></div><h3>Tüm kategoriler<button data-close aria-label="Kapat">✕</button></h3><div id="sheetBody"></div></div></div>
   <!-- ENTRY -->
   <section id="v-add">
@@ -406,7 +411,7 @@ main input[inputmode="decimal"]::placeholder,main input[data-tg]::placeholder{co
       </label>
       <div id="cats"></div>
       <div id="payWrap"><div class="lbl">Ödeme</div><div class="seg" id="pay" style="grid-template-columns:1fr 1fr"></div></div>
-      <div class="lbl">Kim için</div><div class="seg" id="who" style="grid-template-columns:repeat(4,1fr)"></div>
+      <div class="lbl">Kim için</div><div class="seg" id="who" style="grid-template-columns:repeat(auto-fit,minmax(96px,1fr))"></div>
       <div class="fields">
         <label class="f">Tarih<input type="date" id="date"></label>
         <label class="f">Açıklama<input id="note" maxlength="80" placeholder="İsteğe bağlı"></label>
@@ -428,6 +433,10 @@ main input[inputmode="decimal"]::placeholder,main input[data-tg]::placeholder{co
     <h1>Ayarlar</h1>
     <h2>Görünüm</h2>
     <div class="tliste" id="tasarimListe" role="group" aria-label="Tasarım"></div>
+    <h2>Kişiler</h2>
+    <p class="sub">“Kim için” listesinde görünür. Adlar yalnız bu telefonda ve kendi yedeğinde durur.</p>
+    <div id="kisiListe" style="margin-top:10px"></div>
+    <button class="ghost" id="kisiEkleBtn" type="button">+ Kişi ekle</button>
     <h2>Claude ile fiş okuma</h2>
     <p class="sub">Önce telefondaki okuma denenir; tutar bulunamazsa fiş Claude'a gönderilir. Anahtar sadece bu telefonda saklanır, yedeğe girmez.</p>
     <div class="fcard" style="margin-top:10px">
@@ -498,7 +507,13 @@ const EXPENSE=[
 const GROUP={}; EXPENSE.forEach(e=>GROUP[e[0]]=e[1]);
 const GROUPS=[["Zorunlu","var(--out)",.5],["İsteğe Bağlı","var(--warn)",.3],["Birikim","var(--save)",.2]];
 const PAY=["Kredi Kartı","Nakit"];
-const WHO=["Ev (ortak)","Abdullah","Eylül Sare","Mustafa"];
+const EV="Ev (ortak)";
+/* Kişiler kodda yazılı değildir: kullanıcı ekler, bu cihazda ve yedekte saklanır (27.12.2026). */
+let kisiler=[]; const LS_KS="ab_people_v1", kimler=()=>[EV,...kisiler], kisiAyni=(a,b)=>a.toLocaleLowerCase("tr")===b.toLocaleLowerCase("tr");
+function kisiKat(ad){ad=String(ad||"").trim().replace(/\s+/g," ").slice(0,24);if(!ad)return "";const v=kimler().find(x=>kisiAyni(x,ad));if(v)return v;kisiler.push(ad);return ad}
+function kisiTopla(){txs.forEach(t=>kisiKat(t.who));fixed.forEach(f=>kisiKat(f.who))} // eski kayıtlarda geçen adlar listede kalır
+function kisiSakla(){try{localStorage.setItem(LS_KS,JSON.stringify(kisiler))}catch(e){}}
+function kisiGeri(d){if(Array.isArray(d.kisiler)){kisiler=[];d.kisiler.forEach(kisiKat)}kisiTopla();kisiSakla();renderWho();renderKisiler()}
 const TOP_OUT=["Market / Mutfak","Ulaşım / Yakıt","Dışarıda Yemek","Çocuk Harcamaları / Harçlık","Sağlık / İlaç","Giyim","Eğitim / Okul"];
 const TOP_IN=["Maaş","Ek Ders / Ek Gelir","Kira Geliri"];
 const ICON={"Maaş":"💼","Ek Ders / Ek Gelir":"📚","Kira Geliri":"🏘️","Sosyal Yardım / Çocuk Yardımı":"🤝","Diğer Gelir":"➕",
@@ -546,7 +561,7 @@ const DEFAULT_TARGETS={}; EXPENSE.forEach(e=>DEFAULT_TARGETS[e[0]]=e[2]);
 
 // ---------- state ----------
 let txs=[]; let targets={...DEFAULT_TARGETS}; let fixed=[]; const qAmt={};
-let kind="Gider", cat=null, pay=PAY[0], who=WHO[0];
+let kind="Gider", cat=null, pay=PAY[0], who=EV;
 const now=new Date(); let ym={y:now.getFullYear(),m:now.getMonth()};
 const $=s=>document.querySelector(s);
 const fmt=n=>new Intl.NumberFormat("tr-TR",{maximumFractionDigits:2}).format(Math.round(n*100)/100)+" ₺";
@@ -559,8 +574,9 @@ const LS_TX="ab_tx_v1", LS_TG="ab_targets_v1", LS_FX="ab_fixed_v1";
 const local={
   load(){try{txs=JSON.parse(localStorage.getItem(LS_TX)||"[]")}catch(e){txs=[]}
          try{Object.assign(targets,JSON.parse(localStorage.getItem(LS_TG)||"{}"))}catch(e){}
-         try{fixed=JSON.parse(localStorage.getItem(LS_FX)||"[]")}catch(e){fixed=[]}},
-  saveAll(){try{localStorage.setItem(LS_TX,JSON.stringify(txs));localStorage.setItem(LS_TG,JSON.stringify(targets));localStorage.setItem(LS_FX,JSON.stringify(fixed))}catch(e){} scheduleBackup();},
+         try{fixed=JSON.parse(localStorage.getItem(LS_FX)||"[]")}catch(e){fixed=[]}
+         try{const k=JSON.parse(localStorage.getItem(LS_KS)||"null");kisiler=[];if(Array.isArray(k))k.forEach(kisiKat);else kisiTopla()}catch(e){kisiTopla()}},
+  saveAll(){try{localStorage.setItem(LS_TX,JSON.stringify(txs));localStorage.setItem(LS_TG,JSON.stringify(targets));localStorage.setItem(LS_FX,JSON.stringify(fixed));localStorage.setItem(LS_KS,JSON.stringify(kisiler))}catch(e){} scheduleBackup();},
   async add(t){txs.push(t);this.saveAll();render()},
   async remove(id){txs=txs.filter(t=>t.id!==id);this.saveAll();render()},
   async setTargets(){this.saveAll()},
@@ -601,7 +617,7 @@ function backupStatus(){
 async function backupNow(){
   if(!ghOn()||bkBusy) return; bkBusy=true;
   try{
-    const content=JSON.stringify({app:"aile-butcesi",v:1,saved:new Date().toISOString(),txs,targets,fixed},null,1);
+    const content=JSON.stringify({app:"aile-butcesi",v:1,saved:new Date().toISOString(),txs,targets,fixed,kisiler},null,1);
     const cur=await gh("aile-butcesi-yedek.json");
     await gh("aile-butcesi-yedek.json",{method:"PUT",body:JSON.stringify({message:"Otomatik yedek "+new Date().toISOString().slice(0,16),content:b64enc(content),...(cur&&cur.sha?{sha:cur.sha}:{})})});
     cfg.lastBackup=Date.now(); cfg.backupErr=""; saveCfg();
@@ -615,9 +631,20 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 
 // ---------- entry ----------
 function renderSeg(id,arr,val){$(id).innerHTML=arr.map(v=>`<button data-v="${esc(v)}" aria-pressed="${v===val}">${esc(v)}</button>`).join("")}
-function renderSegs(){renderSeg("#pay",PAY,pay);renderSeg("#who",WHO,who);$("#payWrap").classList.toggle("hidden",kind==="Gelir")}
+const KISI_EKLE='<button type="button" class="kisi-ekle" data-kisi-ekle>+ Kişi ekle</button>';
+function renderWho(){if(!kimler().includes(who))who=EV;renderSeg("#who",kimler(),who);$("#who").insertAdjacentHTML("beforeend",KISI_EKLE)}
+function renderKisiler(){$("#kisiListe").innerHTML=kisiler.map(k=>`<div class="row"><div class="t"><b>${esc(k)}</b></div><button type="button" class="del" data-kisi-sil="${esc(k)}" aria-label="${esc(k)} adını sil">✕</button></div>`).join("")||'<p class="sub">Henüz kişi eklenmedi.</p>'}
+let kisiSonra=null;
+function kisiSor(sonra){kisiSonra=sonra||null;$("#kisiAd").value="";$("#kisiDialog").showModal();$("#kisiAd").focus()}
+$("#kisiForm").addEventListener("submit",e=>{e.preventDefault();const ad=kisiKat($("#kisiAd").value);if(!ad){$("#kisiAd").focus();return}
+  $("#kisiDialog").close();store.saveAll();renderKisiler();if(kisiSonra)kisiSonra(ad);renderWho();renderFixEdit();toast(ad+" listede")});
+$("#kisiVazgec").addEventListener("click",()=>$("#kisiDialog").close());
+$("#kisiEkleBtn").addEventListener("click",()=>kisiSor());
+$("#kisiListe").addEventListener("click",e=>{const b=e.target.closest("[data-kisi-sil]");if(!b)return;const ad=b.dataset.kisiSil;
+  if(!confirm(ad+" listeden silinsin mi? Eski kayıtlarda adı durur."))return;kisiler=kisiler.filter(k=>k!==ad);store.saveAll();renderKisiler();renderWho();renderFixEdit()});
+function renderSegs(){renderSeg("#pay",PAY,pay);renderWho();$("#payWrap").classList.toggle("hidden",kind==="Gelir")}
 $("#pay").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;pay=b.dataset.v;renderSegs()});
-$("#who").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;who=b.dataset.v;renderSegs()});
+$("#who").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if("kisiEkle" in b.dataset){kisiSor(ad=>{who=ad});return}who=b.dataset.v;renderSegs()});
 renderSegs();
 $("#date").value=iso(new Date());
 function topCats(){
@@ -870,7 +897,7 @@ $("#ghRestore").addEventListener("click",async()=>{
     const d=JSON.parse(txt); if(!Array.isArray(d.txs)) throw new Error("Yedek dosyası okunamadı");
     if(!confirm(`Yedekte ${d.txs.length} kayıt var (${d.saved?new Date(d.saved).toLocaleString("tr-TR"):"tarih yok"}). Telefondaki veriler bu yedekle DEĞİŞTİRİLSİN mi?`)){msg("#ghMsg","");return}
     clearTimeout(bkTimer);
-    txs=d.txs; targets={...DEFAULT_TARGETS,...(d.targets||{})}; fixed=Array.isArray(d.fixed)?d.fixed:[];
+    txs=d.txs; targets={...DEFAULT_TARGETS,...(d.targets||{})}; fixed=Array.isArray(d.fixed)?d.fixed:[]; kisiGeri(d);
     try{localStorage.setItem(LS_TX,JSON.stringify(txs));localStorage.setItem(LS_TG,JSON.stringify(targets));localStorage.setItem(LS_FX,JSON.stringify(fixed))}catch(e){}
     render(); msg("#ghMsg","Yedek yüklendi.","ok");
   }catch(err){msg("#ghMsg",err.message||String(err),"err")}
@@ -878,7 +905,7 @@ $("#ghRestore").addEventListener("click",async()=>{
 
 // ---------- sabit giderler ----------
 const fid=()=>"f"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-const blankFix=()=>({id:fid(),name:"",cat:"",amount:"",pay:PAY[0],who:WHO[0]});
+const blankFix=()=>({id:fid(),name:"",cat:"",amount:"",pay:PAY[0],who:EV});
 const fixReady=()=>fixed.filter(f=>f.name&&f.name.trim());
 const entryMonth=()=>($("#date").value||iso(new Date())).slice(0,7);
 const fixDone=f=>txs.some(t=>t.fixedId===f.id&&t.date.slice(0,7)===entryMonth());
@@ -902,7 +929,7 @@ $("#fixQuick").addEventListener("click",async e=>{
   if(!(amount>0)){toast("Önce tutarı gir");return}
   if(fixDone(f)&&!confirm(f.name+" bu ay zaten eklendi. Tekrar eklensin mi?"))return;
   const t={id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:$("#date").value||iso(new Date()),kind:"Gider",
-    cat:f.cat||"Diğer Gider",amount,pay:f.pay||PAY[0],who:f.who||WHO[0],note:f.name.trim(),fixedId:f.id,ts:Date.now()};
+    cat:f.cat||"Diğer Gider",amount,pay:f.pay||PAY[0],who:f.who||EV,note:f.name.trim(),fixedId:f.id,ts:Date.now()};
   b.disabled=true;
   try{await store.add(t);delete qAmt[f.id];toast(f.name+" eklendi");}catch(err){toast("Eklenemedi, tekrar dene")}
   renderFixQuick();
@@ -915,7 +942,7 @@ function renderFixEdit(){
   $("#fixEdit").innerHTML=fixed.map(f=>`<div class="fcard" data-fid="${esc(f.id)}">
     <input class="name" data-k="name" value="${esc(f.name)}" placeholder="Gider adı (ör. Kira, Elektrik faturası)" maxlength="40">
     <div class="g"><select data-k="cat">${catOpts(f.cat)}</select><input data-k="amount" inputmode="decimal" value="${esc(f.amount)}" placeholder="Tutar (₺)">
-    <select data-k="pay">${opt(PAY,f.pay)}</select><select data-k="who">${opt(WHO,f.who)}</select></div>
+    <select data-k="pay">${opt(PAY,f.pay)}</select><select data-k="who">${opt([...new Set([...kimler(),f.who||EV])],f.who)}<option value="__ekle">+ Kişi ekle…</option></select></div>
     <button class="rm" data-rm>Sil</button></div>`).join("");
 }
 let fxTimer=null;
@@ -923,6 +950,7 @@ function persistFixed(){clearTimeout(fxTimer);fxTimer=setTimeout(async()=>{try{a
 $("#fixEdit").addEventListener("change",e=>{
   const card=e.target.closest("[data-fid]"), k=e.target.dataset.k; if(!card||!k)return;
   const f=fixed.find(x=>x.id===card.dataset.fid); if(!f)return;
+  if(k==="who"&&e.target.value==="__ekle"){e.target.value=f.who||EV;kisiSor(ad=>{f.who=ad;persistFixed()});return}
   f[k]=k==="amount"?(numIn(e.target.value)||""):e.target.value;
   if(k==="amount")e.target.value=f.amount;
   persistFixed(); renderFixQuick();
@@ -1050,7 +1078,7 @@ $("#exportBtn").addEventListener("click",async()=>{
   });
   await shareFile(`aile-butcesi-hareketler-${stamp()}.csv`,"\uFEFF"+["Tarih;Kategori;Açıklama;Tutar;Ödeme Yöntemi;Kim İçin",...rows].join("\r\n"),"text/csv");
 });
-$("#backupBtn").addEventListener("click",()=>shareFile(`aile-butcesi-yedek-${stamp()}.json`,JSON.stringify({app:"aile-butcesi",v:1,txs,targets,fixed},null,1),"application/json"));
+$("#backupBtn").addEventListener("click",()=>shareFile(`aile-butcesi-yedek-${stamp()}.json`,JSON.stringify({app:"aile-butcesi",v:1,txs,targets,fixed,kisiler},null,1),"application/json"));
 $("#importBtn").addEventListener("click",()=>$("#importFile").click());
 function parseCSV(text){
   text=text.replace(/^\uFEFF/,""); const out=[]; let row=[],cur="",q=false;
@@ -1068,7 +1096,7 @@ $("#importFile").addEventListener("change",async e=>{
     if(/\.json$/i.test(f.name)||text.trim().startsWith("{")){
       const d=JSON.parse(text); if(!d||!Array.isArray(d.txs)) throw new Error("Bu dosya bir Aile Bütçesi yedeği değil");
       if(!confirm(`Yedekte ${d.txs.length} kayıt var. Telefondaki mevcut veriler bu yedekle DEĞİŞTİRİLSİN mi?`))return;
-      txs=d.txs; targets={...DEFAULT_TARGETS,...(d.targets||{})}; fixed=Array.isArray(d.fixed)?d.fixed:[];
+      txs=d.txs; targets={...DEFAULT_TARGETS,...(d.targets||{})}; fixed=Array.isArray(d.fixed)?d.fixed:[]; kisiGeri(d);
       local.saveAll(); render(); toast("Yedek yüklendi"); return;
     }
     const rows=parseCSV(text).filter(r=>r.length>=4&&r.some(c=>c.trim()));
@@ -1082,7 +1110,7 @@ $("#importFile").addEventListener("change",async e=>{
     });
     if(!add.length) throw new Error("Dosyada okunabilir kayıt bulunamadı");
     if(!confirm(`${add.length} kayıt mevcut verilere EKLENSİN mi?`))return;
-    txs=txs.concat(add); local.saveAll(); render(); toast(add.length+" kayıt eklendi");
+    txs=txs.concat(add); kisiTopla(); renderWho(); renderKisiler(); local.saveAll(); render(); toast(add.length+" kayıt eklendi");
   }catch(err){toast("Yüklenemedi: "+(err.message||err))}
 });
 
@@ -1098,7 +1126,7 @@ function render(){
   document.querySelectorAll(".mlabel").forEach(el=>el.textContent=MONTHS[ym.m]+" "+ym.y);
   renderList(); renderSum(); renderBud(); renderFixQuick();
 }
-renderCats(); render(); backupStatus();
+renderCats(); render(); renderKisiler(); backupStatus();
 if(ghOn()&&(!cfg.lastBackup||Date.now()-cfg.lastBackup>864e5)&&(txs.length||fixed.length)) setTimeout(()=>backupNow().catch(()=>{}),3000);
 if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 })();

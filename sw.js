@@ -1,5 +1,5 @@
 // Aile Bütçesi – çevrimdışı önbellek
-const VERSION = "v7";
+const VERSION = "v8";
 const SHELL = "shell-" + VERSION, RUNTIME = "runtime-" + VERSION;
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png",
   "yazi/butce-lcd.woff", "yazi/chakra-petch-600.woff2", "yazi/chakra-petch-700.woff2", "yazi/figtree-400-700.woff2", "yazi/archivo-black-400.woff2", "yazi/work-sans-400-700.woff2", "yazi/barlow-condensed-600.woff2", "yazi/barlow-condensed-700.woff2", "yazi/dm-sans-400-700.woff2", "yazi/kalam-latin-400-normal.woff2", "yazi/kalam-latin-ext-400-normal.woff2", "yazi/kalam-latin-700-normal.woff2",
