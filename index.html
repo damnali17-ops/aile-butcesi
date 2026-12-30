@@ -422,10 +422,22 @@ main input[inputmode="decimal"]::placeholder,main input[data-tg]::placeholder{co
 
   <!-- FIXED -->
   <section id="v-fix" class="hidden">
-    <h1>Sabit giderler</h1>
-    <p class="sub">Her ay tekrarlanan giderlerini buraya gir. Ekle ekranında tek dokunuşla eklenir; tutarı o an değiştirebilirsin.</p>
+    <h1>Sabitler</h1>
+    <p class="sub">Her ay tekrarlanan gider ve gelirlerini buraya gir. Ekle ekranında tek dokunuşla eklenir; tutarı o an değiştirebilirsin.</p>
     <div id="fixEdit" style="margin-top:14px"></div>
     <button class="ghost" id="fixAddRow">+ Satır ekle</button>
+  </section>
+
+  <!-- HESAPLAR -->
+  <section id="v-acc" class="hidden">
+    <h1>Hesaplar</h1>
+    <p class="sub">Banka hesaplarının bakiyesini ve kart borçlarını burada tut. Tutarı elle yazabilir ya da banka ekranının, ekstrenin fotoğrafını yükleyip okutabilirsin.</p>
+    <div id="accSum" style="margin-top:14px"></div>
+    <div id="accList" style="margin-top:14px"></div>
+    <p class="scanmsg" id="accMsg" role="status"></p>
+    <button class="ghost" id="accAdd" type="button">+ Hesap ekle</button>
+    <input type="file" id="accFile" accept="image/*" class="hidden">
+    <p class="note">Fotoğraf okuma Claude ile yapılır: görsel, Ayarlar'da girdiğin kendi API anahtarınla Anthropic'e gönderilir. Okunan değer kaydedilmeden önce sana sorulur. Hesap ve kart numarası saklanmaz.</p>
   </section>
 
   <!-- SETTINGS -->
@@ -485,7 +497,8 @@ main input[inputmode="decimal"]::placeholder,main input[data-tg]::placeholder{co
 <nav class="tabs" aria-label="Bölümler"><div class="wrap" role="tablist">
   <button role="tab" aria-selected="true" data-v="add"><span class="ab-ic" data-renk="yesil" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path class="ic-d1" d="M4.5 5.5A1.5 1.5 0 0 1 6 4h9.5A1.5 1.5 0 0 1 17 5.5V9H4.5z"/><circle class="ic-d2" cx="16.5" cy="16.5" r="4.3"/><path d="M11 20H6a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 6 4h9.5A1.5 1.5 0 0 1 17 5.5V10M8 8.5h5M8 12.5h3"/><circle class="ic-2" cx="16.5" cy="16.5" r="4.3"/><path class="ic-2" d="M16.5 14.5v4M14.5 16.5h4"/></svg></span>Ekle</button>
   <button role="tab" aria-selected="false" data-v="fix"><span class="ab-ic" data-renk="mavi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect class="ic-d1" x="4" y="5" width="16" height="4.5" rx="1"/><circle class="ic-d2" cx="16.5" cy="16.5" r="4.2"/><path d="M11 19.5H5.5A1.5 1.5 0 0 1 4 18V6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5V11M8 3v3.5M16 3v3.5M4 9.5h16M7.5 13.5h3"/><path class="ic-2" d="M19.3 15.2a3.1 3.1 0 1 0 .2 2.4M19.6 13.4v2h-2"/></svg></span>Sabitler</button>
-  <button role="tab" aria-selected="false" data-v="list"><span class="ab-ic" data-renk="hareket" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 19V5M4 7.5 6.5 5 9 7.5M16.5 7.5h4M16.5 12h4"/><path class="ic-2" d="M12.5 5v14M10 16.5 12.5 19 15 16.5M16.5 16.5h4"/></svg></span>Hareketler</button>
+  <button role="tab" aria-selected="false" data-v="acc"><span class="ab-ic" data-renk="celik" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect class="ic-d1" x="3" y="6" width="18" height="12.5" rx="2"/><rect x="3" y="6" width="18" height="12.5" rx="2"/><path d="M3 10.5h18"/><path class="ic-2" d="M6.5 15h4"/></svg></span>Hesaplar</button>
+  <button role="tab" aria-selected="false" data-v="list"><span class="ab-ic" data-renk="hareket" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 19V5M4 7.5 6.5 5 9 7.5M16.5 7.5h4M16.5 12h4"/><path class="ic-2" d="M12.5 5v14M10 16.5 12.5 19 15 16.5M16.5 16.5h4"/></svg></span>Kayıtlar</button>
   <button role="tab" aria-selected="false" data-v="sum"><span class="ab-ic" data-renk="mor" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect class="ic-d1" x="4" y="13" width="3.8" height="7" rx="0.8"/><rect class="ic-d2" x="10.1" y="9" width="3.8" height="11" rx="0.8"/><rect class="ic-d1" x="16.2" y="5" width="3.8" height="15" rx="0.8"/><rect x="4" y="13" width="3.8" height="7" rx="0.8"/><rect class="ic-2" x="10.1" y="9" width="3.8" height="11" rx="0.8"/><rect x="16.2" y="5" width="3.8" height="15" rx="0.8"/><path d="M2.5 20h19"/></svg></span>Özet</button>
   <button role="tab" aria-selected="false" data-v="bud"><span class="ab-ic" data-renk="mercan" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle class="ic-d1" cx="11.5" cy="12.5" r="8"/><circle cx="11.5" cy="12.5" r="8"/><circle cx="11.5" cy="12.5" r="4.5"/><circle class="ic-n2" cx="11.5" cy="12.5" r="1.5"/><path class="ic-2" d="M11.5 12.5 20.5 3.5M17.5 3.5h3v3"/></svg></span>Bütçe</button>
 </div></nav>
@@ -560,7 +573,7 @@ const MONTHS=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağust
 const DEFAULT_TARGETS={}; EXPENSE.forEach(e=>DEFAULT_TARGETS[e[0]]=e[2]);
 
 // ---------- state ----------
-let txs=[]; let targets={...DEFAULT_TARGETS}; let fixed=[]; const qAmt={};
+let txs=[]; let targets={...DEFAULT_TARGETS}; let fixed=[]; let accounts=[]; const qAmt={};
 let kind="Gider", cat=null, pay=PAY[0], who=EV;
 const now=new Date(); let ym={y:now.getFullYear(),m:now.getMonth()};
 const $=s=>document.querySelector(s);
@@ -570,13 +583,14 @@ const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+Stri
 function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove("show"),1800);}
 
 // ---------- storage: claude db (cihazlar arası) → localStorage yedeği ----------
-const LS_TX="ab_tx_v1", LS_TG="ab_targets_v1", LS_FX="ab_fixed_v1";
+const LS_TX="ab_tx_v1", LS_TG="ab_targets_v1", LS_FX="ab_fixed_v1", LS_AC="ab_accounts_v1";
 const local={
   load(){try{txs=JSON.parse(localStorage.getItem(LS_TX)||"[]")}catch(e){txs=[]}
          try{Object.assign(targets,JSON.parse(localStorage.getItem(LS_TG)||"{}"))}catch(e){}
          try{fixed=JSON.parse(localStorage.getItem(LS_FX)||"[]")}catch(e){fixed=[]}
+         try{accounts=JSON.parse(localStorage.getItem(LS_AC)||"[]");if(!Array.isArray(accounts))accounts=[]}catch(e){accounts=[]}
          try{const k=JSON.parse(localStorage.getItem(LS_KS)||"null");kisiler=[];if(Array.isArray(k))k.forEach(kisiKat);else kisiTopla()}catch(e){kisiTopla()}},
-  saveAll(){try{localStorage.setItem(LS_TX,JSON.stringify(txs));localStorage.setItem(LS_TG,JSON.stringify(targets));localStorage.setItem(LS_FX,JSON.stringify(fixed));localStorage.setItem(LS_KS,JSON.stringify(kisiler))}catch(e){} scheduleBackup();},
+  saveAll(){try{localStorage.setItem(LS_TX,JSON.stringify(txs));localStorage.setItem(LS_TG,JSON.stringify(targets));localStorage.setItem(LS_FX,JSON.stringify(fixed));localStorage.setItem(LS_AC,JSON.stringify(accounts));localStorage.setItem(LS_KS,JSON.stringify(kisiler))}catch(e){} scheduleBackup();},
   async add(t){txs.push(t);this.saveAll();render()},
   async remove(id){txs=txs.filter(t=>t.id!==id);this.saveAll();render()},
   async setTargets(){this.saveAll()},
@@ -617,7 +631,7 @@ function backupStatus(){
 async function backupNow(){
   if(!ghOn()||bkBusy) return; bkBusy=true;
   try{
-    const content=JSON.stringify({app:"aile-butcesi",v:1,saved:new Date().toISOString(),txs,targets,fixed,kisiler},null,1);
+    const content=JSON.stringify({app:"aile-butcesi",v:1,saved:new Date().toISOString(),txs,targets,fixed,kisiler,accounts},null,1);
     const cur=await gh("aile-butcesi-yedek.json");
     await gh("aile-butcesi-yedek.json",{method:"PUT",body:JSON.stringify({message:"Otomatik yedek "+new Date().toISOString().slice(0,16),content:b64enc(content),...(cur&&cur.sha?{sha:cur.sha}:{})})});
     cfg.lastBackup=Date.now(); cfg.backupErr=""; saveCfg();
@@ -897,27 +911,27 @@ $("#ghRestore").addEventListener("click",async()=>{
     const d=JSON.parse(txt); if(!Array.isArray(d.txs)) throw new Error("Yedek dosyası okunamadı");
     if(!confirm(`Yedekte ${d.txs.length} kayıt var (${d.saved?new Date(d.saved).toLocaleString("tr-TR"):"tarih yok"}). Telefondaki veriler bu yedekle DEĞİŞTİRİLSİN mi?`)){msg("#ghMsg","");return}
     clearTimeout(bkTimer);
-    txs=d.txs; targets={...DEFAULT_TARGETS,...(d.targets||{})}; fixed=Array.isArray(d.fixed)?d.fixed:[]; kisiGeri(d);
-    try{localStorage.setItem(LS_TX,JSON.stringify(txs));localStorage.setItem(LS_TG,JSON.stringify(targets));localStorage.setItem(LS_FX,JSON.stringify(fixed))}catch(e){}
+    txs=d.txs; targets={...DEFAULT_TARGETS,...(d.targets||{})}; fixed=Array.isArray(d.fixed)?d.fixed:[]; accounts=Array.isArray(d.accounts)?d.accounts:[]; kisiGeri(d);
+    try{localStorage.setItem(LS_TX,JSON.stringify(txs));localStorage.setItem(LS_TG,JSON.stringify(targets));localStorage.setItem(LS_FX,JSON.stringify(fixed));localStorage.setItem(LS_AC,JSON.stringify(accounts))}catch(e){}
     render(); msg("#ghMsg","Yedek yüklendi.","ok");
   }catch(err){msg("#ghMsg",err.message||String(err),"err")}
 });
 
 // ---------- sabit giderler ----------
 const fid=()=>"f"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-const blankFix=()=>({id:fid(),name:"",cat:"",amount:"",pay:PAY[0],who:EV});
+const blankFix=()=>({id:fid(),kind:"Gider",name:"",cat:"",amount:"",pay:PAY[0],who:EV});
 const fixReady=()=>fixed.filter(f=>f.name&&f.name.trim());
 const entryMonth=()=>($("#date").value||iso(new Date())).slice(0,7);
 const fixDone=f=>txs.some(t=>t.fixedId===f.id&&t.date.slice(0,7)===entryMonth());
 const numIn=v=>parseFloat(String(v??"").replace(/\./g,"").replace(",",".").replace(/[^\d.]/g,""))||0;
 function renderFixQuick(){
   const items=fixReady(), el=$("#fixQuick");
-  if(!items.length){el.innerHTML=`<div class="head"><b>Sabit giderler</b><button data-go="fix">Ekle</button></div><div class="fxempty">Kira, aidat, fatura gibi düzenli giderlerini Sabitler sekmesine gir; burada tek dokunuşla eklersin.</div>`;return}
+  if(!items.length){el.innerHTML=`<div class="head"><b>Sabitler</b><button data-go="fix">Ekle</button></div><div class="fxempty">Kira, aidat, fatura gibi düzenli giderlerini ve kira geliri gibi düzenli gelirlerini Sabitler sekmesine gir; burada tek dokunuşla eklersin.</div>`;return}
   const done=items.filter(fixDone).length;
-  el.innerHTML=`<div class="head"><b>Sabit giderler <span style="color:var(--muted);font-weight:600;font-size:.8rem">${done}/${items.length} eklendi</span></b><button data-go="fix">Düzenle</button></div>`+
-  items.map(f=>{const d=fixDone(f), c=f.cat||"Diğer Gider", v=qAmt[f.id]??f.amount;
+  el.innerHTML=`<div class="head"><b>Sabitler <span style="color:var(--muted);font-weight:600;font-size:.8rem">${done}/${items.length} eklendi</span></b><button data-go="fix">Düzenle</button></div>`+
+  items.map(f=>{const d=fixDone(f), g=f.kind==="Gelir", c=f.cat||(g?"Diğer Gelir":"Diğer Gider"), v=qAmt[f.id]??f.amount;
     return `<div class="fxrow ${d?"done":""}"><span class="rico" data-renk="${catRenk(c)}">${ic(c,19)}</span>
-      <div class="t"><b>${esc(f.name)}</b><small>${esc(sh(c))} • ${esc(f.pay||"")}</small></div>
+      <div class="t"><b>${esc(f.name)}</b><small>${esc(sh(c))} • ${esc(g?"Gelir":(f.pay||""))}</small></div>
       <input inputmode="decimal" data-fxamt="${esc(f.id)}" value="${esc(v)}" placeholder="Tutar" aria-label="${esc(f.name)} tutarı">
       <button class="fxbtn ${d?"done":""}" data-fxadd="${esc(f.id)}">${d?"✓":"Ekle"}</button></div>`}).join("");
 }
@@ -928,8 +942,8 @@ $("#fixQuick").addEventListener("click",async e=>{
   const amount=numIn(qAmt[f.id]??f.amount);
   if(!(amount>0)){toast("Önce tutarı gir");return}
   if(fixDone(f)&&!confirm(f.name+" bu ay zaten eklendi. Tekrar eklensin mi?"))return;
-  const t={id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:$("#date").value||iso(new Date()),kind:"Gider",
-    cat:f.cat||"Diğer Gider",amount,pay:f.pay||PAY[0],who:f.who||EV,note:f.name.trim(),fixedId:f.id,ts:Date.now()};
+  const t={id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:$("#date").value||iso(new Date()),kind:f.kind==="Gelir"?"Gelir":"Gider",
+    cat:f.cat||(f.kind==="Gelir"?"Diğer Gelir":"Diğer Gider"),amount,pay:f.kind==="Gelir"?"":(f.pay||PAY[0]),who:f.who||EV,note:f.name.trim(),fixedId:f.id,ts:Date.now()};
   b.disabled=true;
   try{await store.add(t);delete qAmt[f.id];toast(f.name+" eklendi");}catch(err){toast("Eklenemedi, tekrar dene")}
   renderFixQuick();
@@ -938,21 +952,22 @@ $("#date").addEventListener("change",renderFixQuick);
 function renderFixEdit(){
   if(!fixed.length){for(let i=0;i<5;i++)fixed.push(blankFix())}
   const opt=(arr,v)=>arr.map(x=>`<option ${x===v?"selected":""}>${esc(x)}</option>`).join("");
-  const catOpts=v=>`<option value="">Kategori seç</option>`+GROUPS.map(([g])=>`<optgroup label="${g}">${EXPENSE.filter(e=>e[1]===g).map(e=>`<option value="${esc(e[0])}" ${e[0]===v?"selected":""}>${icTxt(e[0])} ${esc(sh(e[0]))}</option>`).join("")}</optgroup>`).join("");
+  const catOpts=(v,gelir)=>`<option value="">Kategori seç</option>`+(gelir?INCOME.map(c=>`<option value="${esc(c)}" ${c===v?"selected":""}>${icTxt(c)} ${esc(sh(c))}</option>`).join(""):GROUPS.map(([g])=>`<optgroup label="${g}">${EXPENSE.filter(e=>e[1]===g).map(e=>`<option value="${esc(e[0])}" ${e[0]===v?"selected":""}>${icTxt(e[0])} ${esc(sh(e[0]))}</option>`).join("")}</optgroup>`).join(""));
   $("#fixEdit").innerHTML=fixed.map(f=>`<div class="fcard" data-fid="${esc(f.id)}">
-    <input class="name" data-k="name" value="${esc(f.name)}" placeholder="Gider adı (ör. Kira, Elektrik faturası)" maxlength="40">
-    <div class="g"><select data-k="cat">${catOpts(f.cat)}</select><input data-k="amount" inputmode="decimal" value="${esc(f.amount)}" placeholder="Tutar (₺)">
-    <select data-k="pay">${opt(PAY,f.pay)}</select><select data-k="who">${opt([...new Set([...kimler(),f.who||EV])],f.who)}<option value="__ekle">+ Kişi ekle…</option></select></div>
+    <input class="name" data-k="name" value="${esc(f.name)}" placeholder="Ad (ör. Kira, Elektrik faturası, Kira geliri)" maxlength="40">
+    <div class="g"><select data-k="kind" aria-label="Tür">${opt(["Gider","Gelir"],f.kind||"Gider")}</select><select data-k="cat" aria-label="Kategori">${catOpts(f.cat,f.kind==="Gelir")}</select><input data-k="amount" inputmode="decimal" value="${esc(f.amount)}" placeholder="Tutar (₺)">
+    ${f.kind==="Gelir"?"":`<select data-k="pay" aria-label="Ödeme yöntemi">${opt(PAY,f.pay)}</select>`}<select data-k="who" aria-label="Kim için">${opt([...new Set([...kimler(),f.who||EV])],f.who)}<option value="__ekle">+ Kişi ekle…</option></select></div>
     <button class="rm" data-rm>Sil</button></div>`).join("");
 }
 let fxTimer=null;
-function persistFixed(){clearTimeout(fxTimer);fxTimer=setTimeout(async()=>{try{await store.setFixed();toast("Sabit giderler kaydedildi")}catch(e){toast("Kaydedilemedi")}},400)}
+function persistFixed(){clearTimeout(fxTimer);fxTimer=setTimeout(async()=>{try{await store.setFixed();toast("Sabitler kaydedildi")}catch(e){toast("Kaydedilemedi")}},400)}
 $("#fixEdit").addEventListener("change",e=>{
   const card=e.target.closest("[data-fid]"), k=e.target.dataset.k; if(!card||!k)return;
   const f=fixed.find(x=>x.id===card.dataset.fid); if(!f)return;
   if(k==="who"&&e.target.value==="__ekle"){e.target.value=f.who||EV;kisiSor(ad=>{f.who=ad;persistFixed()});return}
   f[k]=k==="amount"?(numIn(e.target.value)||""):e.target.value;
   if(k==="amount")e.target.value=f.amount;
+  if(k==="kind"){f.cat="";renderFixEdit()}
   persistFixed(); renderFixQuick();
 });
 $("#fixEdit").addEventListener("click",e=>{
@@ -962,6 +977,74 @@ $("#fixEdit").addEventListener("click",e=>{
   fixed=fixed.filter(x=>x.id!==card.dataset.fid); renderFixEdit(); persistFixed(); renderFixQuick();
 });
 $("#fixAddRow").addEventListener("click",()=>{fixed.push(blankFix());renderFixEdit();const c=$("#fixEdit").lastElementChild;c&&c.querySelector("input").focus();});
+
+// ---------- hesaplar ----------
+const ACC_TUR=["Vadesiz","Kredi Kartı"];
+const trTarih=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||"")?s.slice(8)+"."+s.slice(5,7)+"."+s.slice(0,4):"";
+const trSayi=n=>n===""||n==null?"":String(n).replace(".",",");
+const accSay=v=>typeof v==="number"&&isFinite(v)?v:0;
+const accKart=a=>a.tur==="Kredi Kartı";
+const accDurum=a=>(a.tarih?"Son güncelleme: "+trTarih(a.tarih):"Henüz tutar girilmedi")+(accKart(a)&&a.sonOdeme?" • Son ödeme: "+trTarih(a.sonOdeme):"");
+let accFoto=null;
+function accOzet(){
+  const v=accounts.filter(a=>!accKart(a)).reduce((s,a)=>s+accSay(a.amount),0), k=accounts.filter(accKart).reduce((s,a)=>s+accSay(a.amount),0);
+  $("#accSum").innerHTML=accounts.length?[["Hesaplardaki para",v],["Kart borcu",k],["Fark",v-k]].map(x=>`<div class="row"><div class="t" style="flex:1"><b>${x[0]}</b></div><b>${fmt(x[1])}</b></div>`).join(""):"";
+}
+function renderAcc(){
+  accOzet();
+  const opt=(arr,v)=>arr.map(x=>`<option ${x===v?"selected":""}>${esc(x)}</option>`).join("");
+  $("#accList").innerHTML=accounts.map(a=>{const k=accKart(a);return `<div class="fcard" data-aid="${esc(a.id)}">
+    <input class="name" data-k="name" value="${esc(a.name)}" placeholder="Hesap adı (ör. banka adı, kart adı)" maxlength="40" aria-label="Hesap adı">
+    <div class="g"><select data-k="tur" aria-label="Tür">${opt(ACC_TUR,a.tur)}</select><input data-k="amount" inputmode="decimal" value="${esc(trSayi(a.amount))}" placeholder="${k?"Güncel borç (₺)":"Bakiye (₺)"}" aria-label="${k?"Güncel borç":"Bakiye"}">
+    ${k?`<input data-k="limit" inputmode="decimal" value="${esc(trSayi(a.limit))}" placeholder="Limit (₺)" aria-label="Limit"><input data-k="sonOdeme" type="date" value="${esc(a.sonOdeme||"")}" aria-label="Son ödeme tarihi">`:""}</div>
+    <p class="scanmsg" data-durum>${esc(accDurum(a))}</p>
+    <button class="ghost" data-foto type="button">Fotoğraftan güncelle</button>
+    <button class="rm" data-rm type="button">Sil</button></div>`}).join("")||`<p class="scanmsg">Henüz hesap yok.</p>`;
+}
+$("#accList").addEventListener("change",e=>{
+  const c=e.target.closest("[data-aid]"), k=e.target.dataset.k; if(!c||!k)return;
+  const a=accounts.find(x=>x.id===c.dataset.aid); if(!a)return;
+  if(k==="amount"||k==="limit"){a[k]=e.target.value.trim()?numIn(e.target.value):"";e.target.value=trSayi(a[k]);if(k==="amount")a.tarih=iso(new Date())}
+  else a[k]=e.target.value;
+  local.saveAll();
+  if(k==="tur")renderAcc(); else{accOzet();c.querySelector("[data-durum]").textContent=accDurum(a)}
+});
+$("#accList").addEventListener("click",e=>{
+  const c=e.target.closest("[data-aid]"); if(!c)return;
+  const a=accounts.find(x=>x.id===c.dataset.aid); if(!a)return;
+  if(e.target.closest("[data-rm]")){if(a.name&&!confirm(a.name+" silinsin mi?"))return;accounts=accounts.filter(x=>x!==a);local.saveAll();renderAcc();return}
+  if(e.target.closest("[data-foto]")){
+    if(!(cfg.apiKey||"").trim()){msg("#accMsg","Fotoğraftan okumak için Ayarlar'da Claude API anahtarı gerekir. Tutarı elle de yazabilirsin.","err");return}
+    accFoto=a.id;$("#accFile").click();
+  }
+});
+$("#accAdd").addEventListener("click",()=>{
+  accounts.push({id:"h"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:"",tur:ACC_TUR[0],amount:"",limit:"",sonOdeme:"",tarih:""});
+  renderAcc();const c=$("#accList").lastElementChild;c&&c.querySelector("input").focus();
+});
+async function accOku(file,a){
+  const k=accKart(a);
+  const prompt=`Görsel, Türkiye'deki bir bankanın mobil uygulama ekranı, hesap özeti ya da kredi kartı ekstresi. ${k?"Bir kredi kartına ait.":"Bir vadesiz hesaba ait."} Yalnızca JSON döndür, başka hiçbir şey yazma:
+${k?`{"amount": kartın güncel toplam borcu, ekstre ise dönem borcu (sayı, ondalık ayırıcı nokta), "limit": toplam kart limiti (sayı) ya da null, "sonOdeme": son ödeme tarihi "YYYY-MM-DD" ya da null}`:`{"amount": hesabın güncel bakiyesi (sayı, ondalık ayırıcı nokta; ek hesap limiti dahil değil)}`}
+Hesap ya da kart numarası yazma. Tutar okunamıyorsa {"error":"kısa Türkçe neden"} döndür.`;
+  const data=await toJpegB64(file);
+  const txt=await claudeCall([{type:"image",source:{type:"base64",media_type:"image/jpeg",data}},{type:"text",text:prompt}],200);
+  const r=JSON.parse(txt.replace(/```json|```/g,"").trim());
+  if(r.error) throw new Error(r.error);
+  if(!(typeof r.amount==="number"&&isFinite(r.amount)&&r.amount>=0)) throw new Error("Tutar okunamadı");
+  return {amount:Math.round(r.amount*100)/100,limit:typeof r.limit==="number"&&r.limit>0?r.limit:null,sonOdeme:/^\d{4}-\d{2}-\d{2}$/.test(r.sonOdeme||"")?r.sonOdeme:null};
+}
+$("#accFile").addEventListener("change",async e=>{
+  const f=e.target.files&&e.target.files[0]; e.target.value=""; const a=accounts.find(x=>x.id===accFoto); if(!f||!a)return;
+  msg("#accMsg","Fotoğraf okunuyor…");
+  try{
+    const r=await accOku(f,a), k=accKart(a);
+    const soru=(a.name||"Hesap")+"\n"+(k?"Güncel borç":"Bakiye")+": "+fmt(r.amount)+(typeof a.amount==="number"?" (önceki "+fmt(a.amount)+")":"")+(k&&r.limit?"\nLimit: "+fmt(r.limit):"")+(k&&r.sonOdeme?"\nSon ödeme: "+trTarih(r.sonOdeme):"")+"\n\nBu değerlerle güncellensin mi?";
+    if(!confirm(soru)){msg("#accMsg","Güncellenmedi.");return}
+    a.amount=r.amount; if(k&&r.limit)a.limit=r.limit; if(k&&r.sonOdeme)a.sonOdeme=r.sonOdeme; a.tarih=iso(new Date());
+    local.saveAll(); renderAcc(); msg("#accMsg",(a.name||"Hesap")+" güncellendi.","ok");
+  }catch(err){msg("#accMsg","Okunamadı: "+(err.message||err),"err")}
+});
 
 // ---------- month nav ----------
 document.querySelectorAll(".monthbar button").forEach(b=>b.addEventListener("click",()=>{
@@ -1078,7 +1161,7 @@ $("#exportBtn").addEventListener("click",async()=>{
   });
   await shareFile(`aile-butcesi-hareketler-${stamp()}.csv`,"\uFEFF"+["Tarih;Kategori;Açıklama;Tutar;Ödeme Yöntemi;Kim İçin",...rows].join("\r\n"),"text/csv");
 });
-$("#backupBtn").addEventListener("click",()=>shareFile(`aile-butcesi-yedek-${stamp()}.json`,JSON.stringify({app:"aile-butcesi",v:1,txs,targets,fixed,kisiler},null,1),"application/json"));
+$("#backupBtn").addEventListener("click",()=>shareFile(`aile-butcesi-yedek-${stamp()}.json`,JSON.stringify({app:"aile-butcesi",v:1,txs,targets,fixed,kisiler,accounts},null,1),"application/json"));
 $("#importBtn").addEventListener("click",()=>$("#importFile").click());
 function parseCSV(text){
   text=text.replace(/^\uFEFF/,""); const out=[]; let row=[],cur="",q=false;
@@ -1096,7 +1179,7 @@ $("#importFile").addEventListener("change",async e=>{
     if(/\.json$/i.test(f.name)||text.trim().startsWith("{")){
       const d=JSON.parse(text); if(!d||!Array.isArray(d.txs)) throw new Error("Bu dosya bir Aile Bütçesi yedeği değil");
       if(!confirm(`Yedekte ${d.txs.length} kayıt var. Telefondaki mevcut veriler bu yedekle DEĞİŞTİRİLSİN mi?`))return;
-      txs=d.txs; targets={...DEFAULT_TARGETS,...(d.targets||{})}; fixed=Array.isArray(d.fixed)?d.fixed:[]; kisiGeri(d);
+      txs=d.txs; targets={...DEFAULT_TARGETS,...(d.targets||{})}; fixed=Array.isArray(d.fixed)?d.fixed:[]; accounts=Array.isArray(d.accounts)?d.accounts:[]; kisiGeri(d);
       local.saveAll(); render(); toast("Yedek yüklendi"); return;
     }
     const rows=parseCSV(text).filter(r=>r.length>=4&&r.some(c=>c.trim()));
@@ -1118,13 +1201,13 @@ $("#importFile").addEventListener("change",async e=>{
 function show(v){
   document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hidden",s.id!=="v-"+v));
   document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===v));
-  window.scrollTo(0,0); if(v==="fix") renderFixEdit(); if(v==="set") fillSettings(); render();
+  window.scrollTo(0,0); if(v==="fix") renderFixEdit(); if(v==="set") fillSettings(); if(v==="acc") msg("#accMsg",""); render();
 }
 document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.v)));
 function render(){
   if(!$("#v-add").classList.contains("hidden")) renderCats();
   document.querySelectorAll(".mlabel").forEach(el=>el.textContent=MONTHS[ym.m]+" "+ym.y);
-  renderList(); renderSum(); renderBud(); renderFixQuick();
+  renderList(); renderSum(); renderBud(); renderFixQuick(); if(!$("#v-acc").classList.contains("hidden")) renderAcc();
 }
 renderCats(); render(); renderKisiler(); backupStatus();
 if(ghOn()&&(!cfg.lastBackup||Date.now()-cfg.lastBackup>864e5)&&(txs.length||fixed.length)) setTimeout(()=>backupNow().catch(()=>{}),3000);
